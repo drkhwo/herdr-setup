@@ -1,3 +1,7 @@
+// Modified from Herdr's built-in `agents` mod (Herdr 0.1.16), Apache-2.0: see ../../LICENSE-APACHE
+// and ../../NOTICE. Changed by drkhwo, 2026: background work, merged duplicate rows, quiet services,
+// its own "done" sound.
+//
 // Agents in grouped or priority views; parents take their most urgent sub-agent's place.
 // agents-tree: a Claude session also lists its in-process background work — subagents
 // (Agent tool) and background shells — read by ~/.claude/hooks/claude_bg.py every few seconds.

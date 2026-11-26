@@ -138,5 +138,7 @@ remove the hook entries, the keys, the `sounds.done` setting and the zsh block, 
 
 ## License
 
-MIT for my code. `agents-tree` and `claude-setup.json` start from Herdr's built-in `agents` mod and
-`main` layout.
+- My hooks and scripts (`claude/`, `bin/`, `launchd/`, `shell/`): MIT, see `LICENSE`.
+- `herdr/mods/agents-tree` and `herdr/layouts/claude-setup.json`: modified copies of Herdr's built-in
+  `agents` mod and `main` layout, so they stay under Apache-2.0. See `herdr/LICENSE-APACHE` and
+  `herdr/NOTICE`.

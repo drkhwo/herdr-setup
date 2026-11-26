@@ -1,0 +1,11 @@
+Two files here are modified copies of parts of the Herdr app (https://herdr.dev), which is licensed
+under the Apache License 2.0 (see LICENSE-APACHE). They stay under Apache-2.0.
+
+- mods/agents-tree/main.js, mod.json, jsconfig.json
+  From Herdr's built-in `agents` mod (Herdr 0.1.16). Changed by drkhwo in 2026: lists each Claude
+  session's subagents and background shells, shows "bg" while they run, merges duplicate rows of one
+  session, treats long-silent background shells as services, plays its own "done" sound.
+
+- layouts/claude-setup.json
+  From Herdr's built-in `main` layout (Herdr 0.1.16). Changed by drkhwo in 2026: uses `agents-tree`
+  instead of `agents`, adds a `pokemon-agents` block and a status row with `usage-limits`.
