@@ -1,0 +1,8 @@
+# --- Herdr: a shell herdr-core recovered after a reboot resumes the Claude session it had ---
+# The terminal keeps its label claude.session=<id> (set by ~/.claude/hooks/herdr_session.py);
+# /exit drops the label, so only sessions cut off by a reboot or crash come back.
+if [[ -o interactive && -n $HC_TERMINAL_ID && -z $CLAUDECODE ]]; then
+  _herdr_resume=$(python3 ~/.claude/hooks/herdr_session.py restore 2>/dev/null)
+  [[ -n $_herdr_resume ]] && eval "$_herdr_resume"
+  unset _herdr_resume
+fi

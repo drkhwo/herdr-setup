@@ -1,0 +1,4 @@
+.DS_Store
+__pycache__/
+# written by `herdr-app check`; Herdr makes it on each machine
+herdr/mods/agents-tree/gpui-kit.d.ts

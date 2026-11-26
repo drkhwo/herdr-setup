@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""herdr-tidy — situational Herdr spaces nobody touched for a while.
+
+  herdr-tidy              list them (default: idle 2+ days)
+  herdr-tidy --days 5     another threshold
+  herdr-tidy --close      list, ask once, close them (--yes: no question, for runs without a TTY)
+  herdr-tidy --notify     a macOS banner when there are any (daily launchd job)
+
+Skipped: spaces listed in ~/.claude/herdr-permanent.txt (one name per line), spaces on other
+machines, and spaces where an agent is working or waiting for you. A closed space's Claude
+sessions keep their names: `claude --resume` finds them, resume one in a new space.
+"""
+import glob
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+HC = os.path.join(HOME, ".local/bin/hc")
+APP = os.path.join(HOME, ".local/bin/herdr-app")
+PERMANENT = os.path.join(HOME, ".claude/herdr-permanent.txt")
+# launchd runs with a short PATH, so look in both Homebrew homes too.
+NOTIFIER = next((p for p in (shutil.which("terminal-notifier"), "/opt/homebrew/bin/terminal-notifier",
+                             "/usr/local/bin/terminal-notifier") if p and os.path.exists(p)), None)
+
+
+def sh(args):
+    return subprocess.run(args, capture_output=True, text=True, timeout=20).stdout
+
+
+SHELLS = {"zsh", "bash", "sh", "fish", "powershell.exe", "pwsh"}
+
+
+def last_activity(term):
+    """(latest of: last status change, Claude transcript's last write, creation; has an agent or session)."""
+    t = json.loads(sh([HC, "get", term, "--json"]) or "{}")
+    stamps = [t.get("status_ms") or 0, t.get("created_ms") or 0]
+    sid = (t.get("labels") or {}).get("claude.session")
+    if sid:
+        for p in glob.glob(os.path.join(HOME, ".claude/projects/*", f"{sid}.jsonl")):
+            stamps.append(os.path.getmtime(p) * 1000)
+    fg = (t.get("foreground") or {}).get("name") or ""
+    alive = bool(sid) or bool(t.get("status")) or (fg and fg not in SHELLS)
+    return max(stamps) / 1000, alive
+
+
+def stale(days):
+    try:
+        keep = {l.strip().lower() for l in open(PERMANENT, encoding="utf-8") if l.strip()}
+    except OSError:
+        keep = set()
+    out = []
+    for sp in json.loads(sh([APP, "ls"]) or "{}").get("spaces", []):
+        if sp.get("machine") or sp["name"].lower() in keep:
+            continue
+        terms = [x for tb in sp["tabs"] for x in tb["terminals"]]
+        if any(x.get("status") in ("working", "blocked") for x in terms):
+            continue
+        acts = [last_activity(x["terminal"]) for x in terms]
+        idle = (time.time() - max((s for s, _ in acts), default=0)) / 86400
+        empty = not any(alive for _, alive in acts)        # only bare shells: nothing to resume
+        if empty or idle >= days:
+            out.append((float("inf") if empty else idle, sp))
+    return sorted(out, key=lambda p: -p[0])
+
+
+def main():
+    a = sys.argv[1:]
+    days = float(a[a.index("--days") + 1]) if "--days" in a else 2
+    rows = stale(days)
+    if "--notify" in a:
+        if rows:
+            names = ", ".join(sp["name"] for _, sp in rows[:4]) + (" …" if len(rows) > 4 else "")
+            title, msg = f"🧹 Herdr: {len(rows)} idle spaces", f"{names}. Close them: herdr-tidy --close"
+            if NOTIFIER:
+                subprocess.run([NOTIFIER, "-title", title, "-message", msg, "-group", "herdr-tidy"])
+            else:
+                subprocess.run(["osascript", "-e", f"display notification {json.dumps(msg)} with title {json.dumps(title)}"])
+        return
+    if not rows:
+        print(f"No spaces idle for {days:g}+ days.")
+        return
+    for idle, sp in rows:
+        age = "  empty" if idle == float("inf") else f"{idle:5.1f} d"
+        print(f"{age}  {sp['name']}  ({len(sp['tabs'])} tab)")
+    if "--close" not in a:
+        print("\nClose them: herdr-tidy --close · Keep a space: add its name to ~/.claude/herdr-permanent.txt")
+        return
+    if "--yes" not in a:
+        if not sys.stdin.isatty():
+            print("\nNo TTY: add --yes to close without asking.")
+            return
+        if input(f"\nClose {len(rows)} spaces? [y/N] ").strip().lower() != "y":
+            return
+    for _, sp in rows:
+        sh([APP, "do", "space.close", "--id", sp["id"], "--confirmed", "true"])
+        print(f"closed: {sp['name']}")
+
+
+if __name__ == "__main__":
+    main()

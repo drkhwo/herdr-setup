@@ -1,0 +1,18 @@
+{
+  "global": {
+    "alt-shift-p": "pokemon-agents.pick",
+    "cmd-shift-s": {
+      "command": "pane.split",
+      "args": {
+        "direction": "right",
+        "mod": "herdr-sim"
+      }
+    }
+  },
+  "terminal": {
+    "cmd-e": "send:\f/exit\r"
+  },
+  "layout:herdr-sim": {
+    "cmd-shift-s": "tabs-herdr-sim.herdr-sim"
+  }
+}
